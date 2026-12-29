@@ -19,6 +19,7 @@ window.Router = (function () {
       if (a.dataset.ziel === id) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     });
+    if (seite.nach) seite.nach(inhalt);
     window.scrollTo(0, 0);
   }
   function starten() {

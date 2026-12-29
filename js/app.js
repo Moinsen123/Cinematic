@@ -35,8 +35,8 @@
     return '<div class="raster">' +
       '<section class="karte breit"><h2>Tageslicht</h2><div class="lichtband"></div>' +
       '<p class="leise">Schematische Darstellung. Die echten Zeiten für deinen Standort folgen in Phase 3.</p></section>' +
-      karte('Standort', '–', 'Noch nicht bestimmt (Phase 2)') +
-      karte('Wetter', '–', 'Noch keine Daten (Phase 2)') +
+      '<a class="karte kachel" href="#wetter"><h2>Standort</h2><div id="dashOrt"></div></a>' +
+      '<a class="karte kachel" href="#wetter"><h2>Wetter</h2><div id="dashWetter"></div></a>' +
       karte('Sonnenaufgang / -untergang', '–', 'Folgt in Phase 3') +
       karte('Sonnenhöhe / Richtung', '–', 'Folgt in Phase 3') +
       karte('Nächstes Drehfenster', '–', 'Folgt in Phase 5') +
@@ -44,11 +44,39 @@
       '</div>';
   }
 
+  const wetterSeite = () => Standort.panel() + '<div id="wetterDaten" class="raster"></div>';
+
+  // Füllt nur die Datenfelder, damit die Sucheingabe beim Nachladen erhalten bleibt
+  function fuellen() {
+    const ziel = document.getElementById('wetterDaten');
+    if (ziel) ziel.innerHTML = Wetter.ansicht();
+    const ort = document.getElementById('dashOrt');
+    if (ort) ort.innerHTML = Standort.anzeige();
+    const feld = document.getElementById('dashWetter');
+    if (feld) {
+      const k = Wetter.kurz();
+      feld.innerHTML = '<p class="wert">' + k.wert + '</p><p class="leise">' + k.hinweis + '</p>';
+    }
+  }
+  function nachAnzeige(inhalt) {
+    Standort.binden(inhalt);
+    fuellen();
+    Wetter.laden();
+  }
+  window.addEventListener('wetter', fuellen);
+  window.addEventListener('standort', () => { fuellen(); Wetter.laden(); });
+  window.addEventListener('online', () => Wetter.laden());
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { fuellen(); Wetter.laden(); } });
+  document.getElementById('inhalt').addEventListener('click', (e) => {
+    if (e.target.closest('[data-neuladen]')) Wetter.laden(true);
+  });
+
   bereiche.forEach(function (b) {
     const [id, titel, untertitel, phase, punkte] = b;
     Router.registrieren(id, {
       titel, untertitel,
-      html: id === 'dashboard' ? dashboard : () =>
+      nach: id === 'dashboard' || id === 'wetter' ? nachAnzeige : null,
+      html: id === 'dashboard' ? dashboard : id === 'wetter' ? wetterSeite : () =>
         '<section class="karte"><h2>Kommt in Phase ' + phase + '</h2><ul style="padding-left:1.1rem">' +
         punkte.map((p) => '<li>' + p + '</li>').join('') + '</ul></section>'
     });
