@@ -3,6 +3,18 @@ window.Standort = (function () {
   const sicher = (t) => String(t ?? '').replace(/[&<>"']/g, (z) => '&#' + z.charCodeAt(0) + ';');
   const koord = (o) => o.lat.toFixed(4) + ', ' + o.lon.toFixed(4);
 
+  const meter = (m) => m >= 1000 ? Math.round(m / 1000) + ' km' : Math.round(m) + ' m';
+
+  // Warnt bei grober Ortung (typisch am PC ohne GPS-Empfänger)
+  function genauigkeitsWarnung(o) {
+    // Ältere gespeicherte Orte tragen die Genauigkeit nur im Text
+    const alt = /Genauigkeit ca\. (\d+) m$/.exec(o.region || '');
+    const g = o.genauigkeit || (alt ? Number(alt[1]) : 0);
+    if (g <= 1000) return '';
+    return '<p class="warnung abstand" role="alert"><strong>Ungenauer Standort:</strong> nur auf ca. ' + meter(g) +
+      ' genau. Sonnenzeiten, Wetter und Gelände können deutlich abweichen. Bitte suche den Ort über die Ortssuche oder gib Koordinaten ein.</p>';
+  }
+
   const aktuell = () => Speicher.lesen('standort', null);
   const zuletzt = () => Speicher.lesen('standorte', []);
 
@@ -34,7 +46,8 @@ window.Standort = (function () {
     const daten = await antwort.json();
     return (daten.results || []).map((r) => ({
       lat: r.latitude, lon: r.longitude, name: r.name,
-      region: [r.admin1, r.country].filter(Boolean).join(', ')
+      region: [r.admin1, r.country].filter(Boolean).join(', '),
+      zone: r.timezone
     }));
   }
 
@@ -44,7 +57,8 @@ window.Standort = (function () {
       navigator.geolocation.getCurrentPosition(
         (p) => ok({
           lat: p.coords.latitude, lon: p.coords.longitude, name: 'Mein Standort',
-          region: 'GPS, Genauigkeit ca. ' + Math.round(p.coords.accuracy) + ' m'
+          region: 'GPS, Genauigkeit ca. ' + meter(p.coords.accuracy),
+          genauigkeit: Math.round(p.coords.accuracy)
         }),
         (e) => fehler(new Error(e.code === 1
           ? 'Standortzugriff abgelehnt. Du kannst ihn in den Browser-Einstellungen erlauben oder den Ort suchen.'
@@ -61,7 +75,7 @@ window.Standort = (function () {
     const o = aktuell();
     if (!o) return '<p class="leise">Noch kein Standort gewählt.</p>';
     return '<p class="ortname">' + sicher(o.name) + '</p><p class="leise">' +
-      sicher(o.region ? o.region + ' · ' : '') + koord(o) + '</p>';
+      sicher(o.region ? o.region + ' · ' : '') + koord(o) + '</p>' + genauigkeitsWarnung(o);
   }
 
   function panel() {

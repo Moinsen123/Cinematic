@@ -33,15 +33,38 @@
 
   function dashboard() {
     return '<div class="raster">' +
-      '<section class="karte breit"><h2>Tageslicht</h2><div class="lichtband"></div>' +
-      '<p class="leise">Schematische Darstellung. Die echten Zeiten für deinen Standort folgen in Phase 3.</p></section>' +
+      '<a class="karte breit kachel" href="#timeline"><h2>Tageslicht heute</h2><div id="dashLicht"></div></a>' +
       '<a class="karte kachel" href="#wetter"><h2>Standort</h2><div id="dashOrt"></div></a>' +
       '<a class="karte kachel" href="#wetter"><h2>Wetter</h2><div id="dashWetter"></div></a>' +
-      karte('Sonnenaufgang / -untergang', '–', 'Folgt in Phase 3') +
-      karte('Sonnenhöhe / Richtung', '–', 'Folgt in Phase 3') +
+      '<a class="karte kachel" href="#sonne"><h2>Sonnenaufgang / -untergang</h2><div id="dashZeiten"></div></a>' +
+      '<a class="karte kachel" href="#sonne"><h2>Sonnenhöhe / Richtung</h2><div id="dashSonne"></div></a>' +
       karte('Nächstes Drehfenster', '–', 'Folgt in Phase 5') +
       karte('Drehideen', '–', 'Folgen in Phase 5') +
       '</div>';
+  }
+
+  // Dashboard zeigt immer heute und jetzt, unabhängig von der Wahl auf anderen Seiten
+  function dashSonne() {
+    const licht = document.getElementById('dashLicht');
+    if (!licht) return;
+    const zeiten = document.getElementById('dashZeiten'), stand = document.getElementById('dashSonne');
+    if (!Standort.aktuell()) {
+      licht.innerHTML = '<p class="leise">Wähle einen Standort, dann erscheinen die Lichtzeiten.</p>';
+      zeiten.innerHTML = stand.innerHTML = '<p class="wert">–</p><p class="leise">Zuerst Standort wählen</p>';
+      return;
+    }
+    const gemerkt = { datum: Sonne.wahl.datum, minute: Sonne.wahl.minute };
+    Sonne.wahl.datum = Sonne.wahl.minute = null;
+    const t = Sonne.tag(), jetzt = Date.now();
+    Object.assign(Sonne.wahl, gemerkt);
+    const p = Sonne.position(jetzt, t.ort);
+    const anteil = Math.min(100, Math.max(0, (jetzt - t.start) / (t.ende - t.start) * 100));
+    licht.innerHTML = '<div class="lichtband" style="background:' + Sonne.verlauf(t) + '"></div>' +
+      '<p class="leise">Jetzt: ' + Sonne.PHASEN[Sonne.artVon(p.altitude)][0] + ' (' + Math.round(anteil) + ' % des Tages vorbei)</p>';
+    zeiten.innerHTML = '<p class="wert">' + Sonne.uhrzeit(t.aufgang) + ' / ' + Sonne.uhrzeit(t.untergang) + '</p>' +
+      '<p class="leise">Flacher Horizont, ohne Berge</p>';
+    stand.innerHTML = '<p class="wert">' + Sonne.zahl(p.altitude) + '° · ' + Sonne.richtung(p.azimuth) + '</p>' +
+      '<p class="leise">Azimut ' + Sonne.zahl(p.azimuth) + '°</p>';
   }
 
   const wetterSeite = () => Standort.panel() + '<div id="wetterDaten" class="raster"></div>';
@@ -57,6 +80,7 @@
       const k = Wetter.kurz();
       feld.innerHTML = '<p class="wert">' + k.wert + '</p><p class="leise">' + k.hinweis + '</p>';
     }
+    dashSonne();
   }
   function nachAnzeige(inhalt) {
     Standort.binden(inhalt);
@@ -71,8 +95,37 @@
     if (e.target.closest('[data-neuladen]')) Wetter.laden(true);
   });
 
+  // Seiten mit eigenem Modul
+  const module = { sonne: Sonne, timeline: Timeline };
+  // Neu aufbauen, ohne nach oben zu springen
+  function neuAmPlatz() {
+    const y = window.scrollY;
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    window.scrollTo(0, y);
+  }
+  function nachfuehren() {
+    const modul = module[location.hash.slice(1)];
+    if (modul && Standort.aktuell() && !modul.nachfuehren()) neuAmPlatz();
+  }
+
+  // Jede Minute nachführen, solange "Jetzt" gewählt ist
+  setInterval(() => {
+    dashSonne();
+    if (Sonne.wahl.minute === null && !document.hidden) nachfuehren();
+  }, 60000);
+  // Neue Wetterdaten (sie liefern auch die Zeitzone des Ortes)
+  window.addEventListener('wetter', nachfuehren);
+
   bereiche.forEach(function (b) {
     const [id, titel, untertitel, phase, punkte] = b;
+    if (module[id]) {
+      Router.registrieren(id, {
+        titel, untertitel,
+        html: module[id].html,
+        nach: (inhalt) => { module[id].binden(inhalt, neuAmPlatz); Wetter.laden(); }
+      });
+      return;
+    }
     Router.registrieren(id, {
       titel, untertitel,
       nach: id === 'dashboard' || id === 'wetter' ? nachAnzeige : null,

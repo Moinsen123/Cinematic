@@ -96,7 +96,7 @@ window.Wetter = (function () {
     const d = daten();
     if (!d) return { wert: '–', hinweis: Standort.aktuell() ? (fehler || 'Wird geladen …') : 'Zuerst Standort wählen' };
     const c = d.roh.current;
-    return { wert: zahl(c.temperature_2m) + ' °C', hinweis: text(c.weather_code) + ' · Stand ' + c.time.slice(11, 16) };
+    return { wert: zahl(c.temperature_2m) + ' °C', hinweis: text(c.weather_code) + ' · Modellwert ' + c.time.slice(11, 16) };
   }
 
   function ansicht() {
@@ -109,7 +109,8 @@ window.Wetter = (function () {
     const alt = Date.now() - d.geladen > 3 * 3600 * 1000;
     const stand = new Date(d.geladen).toLocaleString('de-AT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
-    let html = '<section class="karte breit"><h2>Aktuell · ' + c.time.slice(11, 16) + ' Ortszeit</h2>' +
+    let html = '<section class="karte breit"><h2>Aktuell · ' + c.time.slice(11, 16) + ' Ortszeit · Modellwerte</h2>' +
+      '<p class="leise">Aus einem Wettermodell berechnet, keine Messung. Nebel und Wolken können vor Ort anders sein.</p>' +
       (alt ? '<p class="warnung">Veraltete Daten vom ' + stand + '.</p>' : '') +
       (fehler ? '<p class="warnung">' + fehler + ' Gezeigt wird der letzte Stand.</p>' : '') +
       '<p class="gross">' + zahl(c.temperature_2m) + ' °C <span>' + text(c.weather_code) + '</span></p>' +
@@ -123,7 +124,7 @@ window.Wetter = (function () {
       wertfeld('Höhe (Modell)', zahl(roh.elevation) + ' m') +
       '</div><button class="knopf" data-neuladen' + (laeuft ? ' disabled>Lädt …' : '>Aktualisieren') + '</button></section>';
 
-    html += '<section class="karte"><h2>Wolken nach Höhe</h2>' + wolke('Hoch', c.cloud_cover_high) +
+    html += '<section class="karte"><h2>Wolken nach Höhe (Modell)</h2>' + wolke('Hoch', c.cloud_cover_high) +
       wolke('Mittel', c.cloud_cover_mid) + wolke('Tief', c.cloud_cover_low) + '</section>';
     html += '<section class="karte"><h2>Für deine Aufnahmen</h2><ul class="hinweise">' +
       hinweise(c).map((s) => '<li>' + s + '</li>').join('') + '</ul></section>';

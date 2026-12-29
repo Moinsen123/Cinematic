@@ -1,0 +1,39 @@
+/* Phase 3: Sonnenstand und Timeline */
+.datumzeile { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; }
+.datumzeile input, .feld input {
+  font: inherit; color: var(--text); background: var(--flaeche-hoch);
+  border: 1px solid var(--linie); border-radius: 10px; padding: .5rem .8rem; min-width: 0;
+}
+.regler { width: 100%; accent-color: var(--gold); height: 2rem; }
+.feld { display: flex; flex-direction: column; gap: .3rem; font-size: .875rem; color: var(--leise); max-width: 14rem; margin-bottom: .5rem; }
+.kompass { display: block; width: 100%; max-width: 340px; margin: 0 auto .75rem; }
+.kompass text { text-anchor: middle; fill: var(--leise); }
+.k-himmel { font-size: 14px; font-weight: 600; }
+.k-stunde { font-size: 9px; }
+.k-ring { fill: none; stroke: var(--linie); stroke-width: 1.5; }
+.k-ring.duenn { stroke-width: .7; }
+.k-bahn { fill: none; stroke: var(--gold); stroke-width: 2; }
+.k-marke { fill: var(--gold); }
+.k-auf { stroke: var(--warm); stroke-width: 1; opacity: .7; }
+.k-unter { stroke: var(--blau); stroke-width: 1; }
+.k-strahl { stroke: var(--gold); stroke-width: 2; }
+.k-schatten { stroke: var(--leise); stroke-width: 4; stroke-dasharray: 5 4; }
+.k-sonne { fill: var(--gold); stroke: #fff; stroke-width: 1.5; }
+.k-sonne.unter { fill: var(--hintergrund); stroke: var(--blau); }
+.k-ich { fill: var(--text); }
+.kurve { display: block; width: 100%; height: auto; }
+.t-horizont { stroke: var(--leise); stroke-dasharray: 4 4; }
+.t-kurve { fill: none; stroke: var(--gold); stroke-width: 2.5; }
+.t-zeiger { stroke: var(--text); stroke-width: 1.5; }
+.t-achse { fill: var(--leise); font-size: 12px; text-anchor: middle; }
+.phasen { display: flex; flex-direction: column; gap: .3rem; }
+.phase {
+  display: grid; grid-template-columns: 12px 1fr auto; gap: .6rem; align-items: center; text-align: left;
+  border: 1px solid var(--linie); border-radius: 10px; padding: .45rem .7rem; font-size: .875rem;
+}
+.phase i { width: 12px; height: 12px; border-radius: 99px; border: 1px solid var(--linie); }
+.phase:hover, .phase.aktiv { border-color: var(--gold); }
+.phase.aktiv { background: rgba(212,168,87,.12); }
+#inhalt .raster > * { min-width: 0; }
+a.kachel .messwerte { margin-bottom: 0; }
+@media (max-width: 820px) { .t-achse { font-size: 24px; } }
