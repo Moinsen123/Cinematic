@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geländetest · CINEMATIC</title>
+<link rel="stylesheet" href="../css/basis.css">
+<link rel="stylesheet" href="../css/komponenten.css">
+<style>
+  body { padding: 1rem; max-width: 720px; margin: 0 auto; }
+  .karte { margin-top: 1rem; }
+  .knopf { background: var(--gold); color: #111; border-radius: 10px; padding: .7rem 1rem; margin: .25rem .25rem .25rem 0; }
+  input { font: inherit; width: 9rem; padding: .6rem; background: var(--flaeche-hoch); color: var(--text); border: 1px solid var(--linie); border-radius: 10px; }
+  pre { white-space: pre-wrap; font-size: .85rem; }
+</style>
+</head>
+<body>
+<h1>Geländetest</h1>
+<p class="leise">Prüft, ob dein Browser Höhen aus den Mapterhorn-Kacheln lesen kann. Verglichen wird mit dem gröberen Höhenmodell (90 m) von Open-Meteo. Beide Dienste erhalten dabei die geprüften Koordinaten.</p>
+<section class="karte">
+  <h2>Testpunkte</h2>
+  <button class="knopf" id="standard">Test mit 3 Punkten in Tirol</button>
+  <p style="margin:.75rem 0 .25rem" class="leise">Oder eigener Punkt:</p>
+  <input id="lat" inputmode="decimal" placeholder="Breite" aria-label="Breitengrad">
+  <input id="lon" inputmode="decimal" placeholder="Länge" aria-label="Längengrad">
+  <button class="knopf" id="eigen">Prüfen</button>
+  <button class="knopf" id="gps">Mein Standort</button>
+</section>
+<section class="karte"><h2>Ergebnis</h2><pre id="aus">Noch kein Test gestartet.</pre></section>
+<p class="leise">Höhendaten: <a href="https://mapterhorn.com/attribution">© Mapterhorn</a> · <a href="https://open-meteo.com/">Open-Meteo.com</a> (Copernicus DEM)</p>
+<script>
+const aus = document.getElementById('aus');
+const schreibe = (t) => { aus.textContent += t + '\n'; };
+
+// Manche Datenschutz-Einstellungen verfälschen Canvas-Pixel. Das prüfen wir zuerst.
+function canvasOk() {
+  const c = document.createElement('canvas'); c.width = c.height = 16;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.fillStyle = 'rgb(131,77,200)'; x.fillRect(0, 0, 16, 16);
+  const d = x.getImageData(0, 0, 16, 16).data;
+  for (let i = 0; i < d.length; i += 4) if (d[i] !== 131 || d[i+1] !== 77 || d[i+2] !== 200) return false;
+  return true;
+}
+
+async function kachelHoehe(lat, lon, z) {
+  const n = 2 ** z, r = lat * Math.PI / 180;
+  const fx = (lon + 180) / 360 * n;
+  const fy = (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n;
+  const x = Math.floor(fx), y = Math.floor(fy);
+  const antwort = await fetch(`https://tiles.mapterhorn.com/${z}/${x}/${y}.webp`);
+  if (!antwort.ok) throw new Error('HTTP ' + antwort.status);
+  const bild = await createImageBitmap(await antwort.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+  const c = document.createElement('canvas'); c.width = bild.width; c.height = bild.height;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(bild, 0, 0);
+  const px = Math.min(bild.width - 1, Math.floor((fx - x) * bild.width));
+  const py = Math.min(bild.height - 1, Math.floor((fy - y) * bild.height));
+  const [R, G, B] = ctx.getImageData(px, py, 1, 1).data;
+  return R * 256 + G + B / 256 - 32768;   // Terrarium-Kodierung
+}
+
+async function referenz(lat, lon) {
+  const a = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`);
+  if (!a.ok) throw new Error('HTTP ' + a.status);
+  return (await a.json()).elevation[0];
+}
+
+async function pruefe(punkte) {
+  aus.textContent = '';
+  schreibe('Canvas lesbar: ' + (canvasOk() ? 'ja' : 'NEIN (Pixel werden verfälscht)'));
+  for (const [name, lat, lon] of punkte) {
+    schreibe(`\n${name} (${lat.toFixed(4)}, ${lon.toFixed(4)})`);
+    for (const z of [12, 14]) {
+      try { schreibe(`  Mapterhorn Zoom ${z}: ${Math.round(await kachelHoehe(lat, lon, z))} m`); }
+      catch (e) { schreibe(`  Mapterhorn Zoom ${z}: FEHLER – ${e.message}`); }
+    }
+    try { schreibe(`  Open-Meteo 90 m:    ${Math.round(await referenz(lat, lon))} m`); }
+    catch (e) { schreibe(`  Open-Meteo: FEHLER – ${e.message}`); }
+  }
+  schreibe('\nFertig. Bitte diesen Text kopieren und in den Chat einfügen.');
+}
+
+document.getElementById('standard').onclick = () => pruefe([
+  ['Innsbruck Zentrum', 47.2692, 11.4041],
+  ['Patscherkofel Gipfelbereich', 47.2089, 11.4608],
+  ['Hafelekar', 47.3125, 11.3836]
+]);
+document.getElementById('eigen').onclick = () => {
+  const zahl = (id) => parseFloat(document.getElementById(id).value.replace(',', '.'));
+  const lat = zahl('lat'), lon = zahl('lon');
+  if (!(Math.abs(lat) <= 85 && Math.abs(lon) <= 180)) { aus.textContent = 'Bitte gültige Koordinaten eingeben.'; return; }
+  pruefe([['Eigener Punkt', lat, lon]]);
+};
+document.getElementById('gps').onclick = () => {
+  if (!navigator.geolocation) { aus.textContent = 'Kein GPS verfügbar.'; return; }
+  aus.textContent = 'Warte auf Standortfreigabe …';
+  navigator.geolocation.getCurrentPosition(
+    (p) => pruefe([['Mein Standort', p.coords.latitude, p.coords.longitude]]),
+    (f) => { aus.textContent = 'Standort nicht verfügbar: ' + f.message; },
+    { enableHighAccuracy: true, timeout: 15000 });
+};
+</script>
+</body>
+</html>

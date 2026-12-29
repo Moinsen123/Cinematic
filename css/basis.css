@@ -1,0 +1,32 @@
+:root {
+  color-scheme: dark;
+  --hintergrund: #0c0c0e;
+  --flaeche: #151518;
+  --flaeche-hoch: #1d1d22;
+  --linie: #2a2a31;
+  --text: #ececee;
+  --leise: #9a9aa4;
+  --gold: #d4a857;
+  --warm: #e0784a;
+  --blau: #5b7fc4;
+  --radius: 14px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--hintergrund);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+h1 { font-size: 1.5rem; font-weight: 600; letter-spacing: .02em; }
+h2 {
+  font-size: .75rem; font-weight: 600; color: var(--leise);
+  text-transform: uppercase; letter-spacing: .14em; margin-bottom: .75rem;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+a { color: var(--gold); }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+main:focus { outline: none; }
+.leise { color: var(--leise); font-size: .875rem; }
