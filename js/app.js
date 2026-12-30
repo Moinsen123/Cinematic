@@ -61,8 +61,11 @@
     const anteil = Math.min(100, Math.max(0, (jetzt - t.start) / (t.ende - t.start) * 100));
     licht.innerHTML = '<div class="lichtband" style="background:' + Sonne.verlauf(t) + '"></div>' +
       '<p class="leise">Jetzt: ' + Sonne.PHASEN[Sonne.artVon(p.altitude)][0] + ' (' + Math.round(anteil) + ' % des Tages vorbei)</p>';
-    zeiten.innerHTML = '<p class="wert">' + Sonne.uhrzeit(t.aufgang) + ' / ' + Sonne.uhrzeit(t.untergang) + '</p>' +
-      '<p class="leise">Flacher Horizont, ohne Berge</p>';
+    const berge = Horizont.sonnenzeiten(t);
+    const flach = Sonne.uhrzeit(t.aufgang) + ' / ' + Sonne.uhrzeit(t.untergang);
+    zeiten.innerHTML = !berge ? '<p class="wert">' + flach + '</p><p class="leise">Flacher Horizont, ohne Berge</p>' :
+      '<p class="wert">' + (berge.abschnitte.length ? Sonne.uhrzeit(berge.erste) + ' / ' + Sonne.uhrzeit(berge.letzte) : 'keine Sonne') + '</p>' +
+      '<p class="leise">Direkte Sonne mit Bergen · flacher Horizont: ' + flach + '</p>';
     stand.innerHTML = '<p class="wert">' + Sonne.zahl(p.altitude) + '° · ' + Sonne.richtung(p.azimuth) + '</p>' +
       '<p class="leise">Azimut ' + Sonne.zahl(p.azimuth) + '°</p>';
   }
@@ -86,9 +89,15 @@
     Standort.binden(inhalt);
     fuellen();
     Wetter.laden();
+    Horizont.laden();
   }
   window.addEventListener('wetter', fuellen);
-  window.addEventListener('standort', () => { fuellen(); Wetter.laden(); });
+  window.addEventListener('standort', () => {
+    fuellen();
+    Wetter.laden();
+    Horizont.laden();
+    if (module[location.hash.slice(1)]) neuAmPlatz();
+  });
   window.addEventListener('online', () => Wetter.laden());
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { fuellen(); Wetter.laden(); } });
   document.getElementById('inhalt').addEventListener('click', (e) => {
@@ -96,7 +105,7 @@
   });
 
   // Seiten mit eigenem Modul
-  const module = { sonne: Sonne, timeline: Timeline };
+  const module = { sonne: Sonne, karte: Karte, timeline: Timeline };
   // Neu aufbauen, ohne nach oben zu springen
   function neuAmPlatz() {
     const y = window.scrollY;
@@ -107,6 +116,11 @@
     const modul = module[location.hash.slice(1)];
     if (modul && Standort.aktuell() && !modul.nachfuehren()) neuAmPlatz();
   }
+  // Horizont fertig (oder Fehler): Anzeige neu aufbauen
+  window.addEventListener('horizont', () => {
+    dashSonne();
+    if (module[location.hash.slice(1)] && Standort.aktuell()) neuAmPlatz();
+  });
 
   // Jede Minute nachführen, solange "Jetzt" gewählt ist
   setInterval(() => {
@@ -122,7 +136,7 @@
       Router.registrieren(id, {
         titel, untertitel,
         html: module[id].html,
-        nach: (inhalt) => { module[id].binden(inhalt, neuAmPlatz); Wetter.laden(); }
+        nach: (inhalt) => { module[id].binden(inhalt, neuAmPlatz); Wetter.laden(); Horizont.laden(); }
       });
       return;
     }

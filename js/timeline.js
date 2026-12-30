@@ -18,6 +18,15 @@ window.Timeline = (function () {
         (s === 24 ? '24' : Sonne.uhrzeit(t.start + s * 3600000).slice(0, 2)) + '</text>';
     }
     svg += '<path class="t-kurve" d="' + punkte.map((p, i) => (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1)).join('') + '"/>';
+    // Bergabschattung: Horizonthöhe in Sonnenrichtung als Fläche
+    const profil = Horizont.profil();
+    if (profil) {
+      const boden = (H - UNTEN).toFixed(1);
+      svg += '<path class="h-gelaende" opacity=".75" d="M0 ' + boden + punkte.map((p) => {
+        const h = Horizont.hoeheBei(profil, Sonne.position(p[0], t.ort).azimuth);
+        return 'L' + x(p[0]).toFixed(1) + ' ' + y(Math.max(min, Math.min(max, h))).toFixed(1);
+      }).join('') + 'L' + B + ' ' + boden + 'Z"/>';
+    }
     svg += '<line id="zeiger" y1="' + OBEN + '" y2="' + (H - UNTEN) + '" class="t-zeiger"/><circle id="zeigerPunkt" r="6" class="k-sonne"/>';
     return {
       svg: '<svg class="kurve" viewBox="0 0 ' + B + ' ' + H + '" role="img" aria-label="Sonnenhöhe im Tagesverlauf">' + svg + '</svg>',
@@ -46,7 +55,9 @@ window.Timeline = (function () {
     if (!Standort.aktuell()) return '<div class="raster">' + Sonne.ohneOrt() + '</div>';
     const t = Sonne.tag();
     return '<div class="raster">' + Sonne.ortKarte() + Sonne.steuerung() +
-      '<section class="karte breit"><h2>Sonnenhöhe</h2><div id="kurve"></div></section>' +
+      '<section class="karte breit"><h2>Sonnenhöhe</h2><div id="kurve"></div>' +
+      (Horizont.profil() ? '<p class="leise">Graue Fläche: Gelände in Richtung der Sonne. Liegt die Kurve darin, ist die Sonne verdeckt.</p>' : '') + '</section>' +
+      '<section class="karte breit"><h2>Direkte Sonne mit Bergen</h2>' + Horizont.zusammenfassung(t) + '</section>' +
       '<section class="karte"><h2>Lichtphasen</h2><div class="phasen">' +
       t.abschnitte.map((a, i) => '<button type="button" class="phase" data-minute="' + Math.ceil((a.start - t.start) / 60000) +
         '" data-i="' + i + '"><i style="background:' + Sonne.PHASEN[a.art][1] + '"></i><span>' + Sonne.PHASEN[a.art][0] +
@@ -81,7 +92,8 @@ window.Timeline = (function () {
       kreis.setAttribute('cy', grafik.y(p.altitude).toFixed(1));
       wurzel.querySelector('#zeitWerte').innerHTML =
         Sonne.zeile('Richtung', Sonne.richtung(p.azimuth) + ' · ' + Sonne.zahl(p.azimuth) + '°') +
-        Sonne.zeile('Höhe', Sonne.zahl(p.altitude, 1) + '°');
+        Sonne.zeile('Höhe', Sonne.zahl(p.altitude, 1) + '°') +
+        (Horizont.profil() ? Sonne.zeile('Direkte Sonne', Horizont.sichtbar(p) ? 'ja' : 'nein') : '');
       wurzel.querySelector('#zeitWetter').innerHTML = wetter(t, ms);
       wurzel.querySelectorAll('.phase').forEach((k) => {
         const a = t.abschnitte[Number(k.dataset.i)];

@@ -1,0 +1,5 @@
+/* Phase 4: Gelände, Horizont, 3D-Karte */
+.karte3d { width: 100%; height: min(65vh, 560px); min-height: 320px; border-radius: 10px; overflow: hidden; background: var(--flaeche-hoch); }
+.karte3d .maplibregl-ctrl-attrib { color: #222; }
+.h-gelaende { fill: #3a3a44; stroke: #8a8a96; stroke-width: 1; }
+.k-gelaende { fill: #8a8a96; fill-opacity: .28; stroke: #8a8a96; stroke-width: 1; }

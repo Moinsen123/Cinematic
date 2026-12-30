@@ -179,6 +179,15 @@ window.Sonne = (function () {
     return [(150 + r * Math.sin(w)).toFixed(1), (150 - r * Math.cos(w)).toFixed(1)];
   }
 
+  // Gelände: Fläche zwischen Kompassrand und Horizontlinie
+  function gelaendeRing() {
+    const p = Horizont.profil();
+    if (!p) return '';
+    let innen = '';
+    for (let a = 0; a < 360; a += 2) innen += (a ? 'L' : 'M') + punkt(a, p.winkel[a]).join(' ');
+    return '<path class="k-gelaende" fill-rule="evenodd" d="M150 30a120 120 0 1 0 0.1 0Z' + innen + 'Z"/>';
+  }
+
   function kompass(t, ms) {
     let bahn = '', offen = false;
     for (let x = t.start; x <= t.ende; x += 5 * 60000) {
@@ -198,6 +207,7 @@ window.Sonne = (function () {
     const [sx, sy] = punkt(jetzt.azimuth, jetzt.altitude);
     const [schx, schy] = punkt(jetzt.azimuth + 180, 30);
     const oben = jetzt.altitude > 0;
+    const frei = Horizont.sichtbar(jetzt) !== false;
     const horizontPunkt = (x, klasse) => {
       if (x === null) return '';
       const [px, py] = punkt(position(x, t.ort).azimuth, 0);
@@ -207,13 +217,14 @@ window.Sonne = (function () {
       zahl(jetzt.azimuth) + ' Grad, Höhe ' + zahl(jetzt.altitude) + ' Grad">' +
       '<circle cx="150" cy="150" r="120" class="k-ring"/><circle cx="150" cy="150" r="80" class="k-ring duenn"/>' +
       '<circle cx="150" cy="150" r="40" class="k-ring duenn"/><path d="M150 30V270M30 150H270" class="k-ring duenn"/>' +
+      gelaendeRing() +
       '<text x="150" y="18" class="k-himmel">N</text><text x="286" y="155" class="k-himmel">O</text>' +
       '<text x="150" y="292" class="k-himmel">S</text><text x="14" y="155" class="k-himmel">W</text>' +
       horizontPunkt(t.aufgang, 'k-auf') + horizontPunkt(t.untergang, 'k-unter') +
       (bahn ? '<path d="' + bahn + '" class="k-bahn"/>' : '') + stunden +
       (oben ? '<line x1="150" y1="150" x2="' + schx + '" y2="' + schy + '" class="k-schatten"/>' +
         '<line x1="150" y1="150" x2="' + sx + '" y2="' + sy + '" class="k-strahl"/>' : '') +
-      '<circle cx="' + sx + '" cy="' + sy + '" r="8" class="k-sonne' + (oben ? '' : ' unter') + '"/>' +
+      '<circle cx="' + sx + '" cy="' + sy + '" r="8" class="k-sonne' + (oben && frei ? '' : ' unter') + '"/>' +
       '<circle cx="150" cy="150" r="3" class="k-ich"/></svg>';
   }
 
@@ -232,7 +243,7 @@ window.Sonne = (function () {
   const ortKarte = () => '<section class="karte breit"><h2>Standort</h2>' + Standort.anzeige() +
     '<p class="abstand"><a href="#wetter">Standort ändern</a></p></section>';
 
-  const FLACH = 'Berechnet für einen flachen Horizont. Berge und Gebäude sind noch nicht berücksichtigt (folgt in Phase 4).';
+  const FLACH = 'Auf- und Untergang sowie Lichtphasen gelten für einen flachen Horizont. Wann die Sonne wirklich scheint, steht unter „Direkte Sonne“.';
 
   function html() {
     if (!Standort.aktuell()) return '<div class="raster">' + ohneOrt() + '</div>';
@@ -247,6 +258,7 @@ window.Sonne = (function () {
       '<h2 class="abstand">Schatten</h2><label class="feld">Objekthöhe in Metern' +
       '<input type="number" id="objektHoehe" min="0.1" max="1000" step="0.1" inputmode="decimal" value="' + objekt + '"></label>' +
       '<p class="ortname" id="schattenWert"></p><p class="leise" id="schattenRichtung"></p></section>' +
+      '<section class="karte breit"><h2>Direkte Sonne mit Bergen</h2>' + Horizont.zusammenfassung(t) + '</section>' +
       '<section class="karte breit"><h2>Dieser Tag</h2>' + sonder + '<div class="messwerte">' +
       zeile('Sonnenaufgang', uhrzeit(t.aufgang)) + zeile('Höchststand', uhrzeit(t.hoechststand)) +
       zeile('Sonnenuntergang', uhrzeit(t.untergang)) +
@@ -273,6 +285,11 @@ window.Sonne = (function () {
     function schatten() {
       const t = tag(), p = position(zeitpunkt(), t.ort);
       const objekt = Number(feld.value);
+      if (p.altitude > 0 && Horizont.sichtbar(p) === false) {
+        wurzel.querySelector('#schattenWert').textContent = 'Kein direkter Schatten: die Sonne steht hinter dem Gelände.';
+        wurzel.querySelector('#schattenRichtung').textContent = '';
+        return;
+      }
       wurzel.querySelector('#schattenWert').textContent = objekt > 0 ? schattenText(p.altitude, objekt) : 'Bitte eine Höhe eingeben.';
       wurzel.querySelector('#schattenRichtung').textContent = p.altitude > 0
         ? 'Schatten fällt nach ' + richtung((p.azimuth + 180) % 360) + ' (' + zahl((p.azimuth + 180) % 360) + '°), ebener Boden' : '';
@@ -287,7 +304,8 @@ window.Sonne = (function () {
       wurzel.querySelector('#kompass').innerHTML = kompass(t, ms);
       wurzel.querySelector('#sonnenWerte').innerHTML =
         zeile('Richtung', richtung(p.azimuth) + ' · ' + zahl(p.azimuth) + '°') +
-        zeile('Höhe', zahl(hoehe, 1) + '°');
+        zeile('Höhe', zahl(hoehe, 1) + '°') +
+        (Horizont.profil() ? zeile('Direkte Sonne', Horizont.sichtbar(p) ? 'ja' : 'nein') : '');
       schatten();
     }, neu);
   }
