@@ -28,9 +28,6 @@
     ['einstellungen', 'Einstellungen', 'Darstellung, Daten und Backup', 7, ['Lokale Speicherung', 'Backup exportieren und importieren', 'Installation als App']]
   ];
 
-  const karte = (titel, wert, hinweis) =>
-    '<section class="karte"><h2>' + titel + '</h2><p class="wert">' + wert + '</p><p class="leise">' + hinweis + '</p></section>';
-
   function dashboard() {
     return '<div class="raster">' +
       '<a class="karte breit kachel" href="#timeline"><h2>Tageslicht heute</h2><div id="dashLicht"></div></a>' +
@@ -38,8 +35,8 @@
       '<a class="karte kachel" href="#wetter"><h2>Wetter</h2><div id="dashWetter"></div></a>' +
       '<a class="karte kachel" href="#sonne"><h2>Sonnenaufgang / -untergang</h2><div id="dashZeiten"></div></a>' +
       '<a class="karte kachel" href="#sonne"><h2>Sonnenhöhe / Richtung</h2><div id="dashSonne"></div></a>' +
-      karte('Nächstes Drehfenster', '–', 'Folgt in Phase 5') +
-      karte('Drehideen', '–', 'Folgen in Phase 5') +
+      '<a class="karte kachel" href="#ideen"><h2>Nächstes Drehfenster</h2><div id="dashFenster"></div></a>' +
+      '<a class="karte kachel" href="#ideen"><h2>Drehideen dafür</h2><div id="dashIdeen"></div></a>' +
       '</div>';
   }
 
@@ -47,6 +44,7 @@
   function dashSonne() {
     const licht = document.getElementById('dashLicht');
     if (!licht) return;
+    Ideen.dashboard();
     const zeiten = document.getElementById('dashZeiten'), stand = document.getElementById('dashSonne');
     if (!Standort.aktuell()) {
       licht.innerHTML = '<p class="leise">Wähle einen Standort, dann erscheinen die Lichtzeiten.</p>';
@@ -105,7 +103,7 @@
   });
 
   // Seiten mit eigenem Modul
-  const module = { sonne: Sonne, karte: Karte, timeline: Timeline };
+  const module = { sonne: Sonne, karte: Karte, timeline: Timeline, ideen: Ideen };
   // Neu aufbauen, ohne nach oben zu springen
   function neuAmPlatz() {
     const y = window.scrollY;

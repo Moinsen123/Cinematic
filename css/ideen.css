@@ -1,0 +1,26 @@
+/* Phase 5: Drehzeiten und Drehideen */
+.fensterliste { max-height: 22rem; overflow-y: auto; padding-right: .25rem; }
+.tagkopf { font-size: .875rem; font-weight: 600; margin: .9rem 0 .4rem; }
+.fenster {
+  display: grid; grid-template-columns: 7.5rem 1fr auto; gap: .25rem .75rem; align-items: center; width: 100%; text-align: left;
+  border: 1px solid var(--linie); border-radius: 10px; padding: .55rem .75rem; margin-top: .4rem; font-size: .875rem;
+}
+.fenster strong { font-variant-numeric: tabular-nums; }
+.fenster:hover, .fenster[aria-pressed="true"] { border-color: var(--gold); }
+.fenster[aria-pressed="true"] { background: rgba(212,168,87,.12); }
+.note { display: inline-block; font-size: .75rem; white-space: nowrap; padding: .15rem .6rem; border-radius: 99px; border: 1px solid var(--linie); color: var(--leise); }
+.note.n3 { border-color: var(--gold); color: var(--gold); }
+.note.n2 { border-color: var(--blau); color: var(--text); }
+.note.n1 { color: var(--text); }
+.gruende { list-style: none; margin: .75rem 0; }
+.gruende li { display: grid; grid-template-columns: 2.5rem 1fr; padding: .25rem 0; font-size: .875rem; }
+.gruende b { font-variant-numeric: tabular-nums; color: var(--gold); }
+.raster > .breit { grid-column: 1 / -1; }
+.ideenkopf { margin: .5rem 0 -.25rem; }
+.idee h3 { font-size: 1.05rem; font-weight: 600; margin-bottom: .4rem; }
+.idee dl { margin-top: .75rem; display: grid; gap: .45rem; font-size: .875rem; }
+.idee dt { font-size: .75rem; }
+@media (max-width: 520px) {
+  .fenster { grid-template-columns: 1fr auto; }
+  .fenster span:not(.note) { grid-row: 2; grid-column: 1 / -1; }
+}

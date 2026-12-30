@@ -55,11 +55,12 @@ window.Sonne = (function () {
   // ---------- Berechnung ----------
   let merker = null;
 
-  function tag() {
+  // datumWunsch ist optional; ohne Angabe gilt das gewählte Datum bzw. heute
+  function tag(datumWunsch) {
     const o = Standort.aktuell();
     if (!o) return null;
     const z = zone();
-    const datum = wahl.datum || datumVon(Date.now(), z);
+    const datum = datumWunsch || wahl.datum || datumVon(Date.now(), z);
     const schluessel = [o.lat, o.lon, z, datum].join('|');
     if (merker && merker.schluessel === schluessel) return merker;
 
