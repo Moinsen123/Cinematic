@@ -34,7 +34,18 @@ window.Ideen = (function () {
   const merkmal = (name, wert) => '<div><dt class="leise">' + name + '</dt><dd>' + wert + '</dd></div>';
   const ideeKarte = (i) => '<article class="karte idee"><h3>' + i.titel + '</h3><p>' + i.text + '</p><dl>' +
     merkmal('Perspektive', i.blick) + merkmal('Brennweite', i.brennweite) +
-    merkmal('Einstellungen', i.einstellung) + merkmal('Stütze', i.stativ) + '</dl></article>';
+    merkmal('Einstellungen', i.einstellung) + merkmal('Stütze', i.stativ) + '</dl>' +
+    Equipment.hinweiseFuer(i).map((h) => '<p class="warnung abstand">' + h + '</p>').join('') +
+    '<button type="button" class="knopf klein" data-idee="' + window.IDEEN.indexOf(i) + '"' +
+    (Shotlists.enthaelt(i.titel) ? ' disabled>✓ In der Shotlist' : '>Zur Shotlist') + '</button></article>';
+
+  function zielWahl() {
+    const listen = Shotlists.alle();
+    if (listen.length < 2) return '';
+    const z = Shotlists.ziel().id;
+    return '<label class="ortwahl leise breit">Ideen speichern in <select data-zielliste>' + listen.map((l) =>
+      '<option value="' + Standort.sicher(l.id) + '"' + (l.id === z ? ' selected' : '') + '>' + Standort.sicher(l.name) + '</option>').join('') + '</select></label>';
+  }
 
   const punkte = (f) => '<span class="note n' + (f.punkte >= 75 ? 3 : f.punkte >= 55 ? 2 : f.punkte >= 35 ? 1 : 0) + '">' + f.note + ' · ' + f.punkte + '</span>';
 
@@ -77,9 +88,10 @@ window.Ideen = (function () {
     if (f) html += detail(f);
     html += '<h2 class="breit ideenkopf" id="ideenKopf">Ideen: ' + LICHTNAME[l.licht] +
       (l.lage.length ? ' · ' + l.lage.map((x) => l.schatten && x === 'bedeckt' ? 'Sonne hinter Gelände' : LAGENAME[x]).join(', ') : '') + '</h2>';
+    html += zielWahl();
     html += ideen.length ? ideen.map(ideeKarte).join('') :
       '<section class="karte breit"><p class="leise">Für diese Kombination gibt es noch keine Idee.</p></section>';
-    html += '<p class="leise breit">Einstellungen als Startwerte für Lumix S5II mit 20–60 mm. Ohne ND-Filter bei Sonne abblenden oder kürzer als 1/50 belichten (Bewegung wirkt dann härter). Mit V-Log liegt die Basis-ISO höher (640), dann wird es noch heller.</p>';
+    html += '<p class="leise breit">' + Equipment.fussnote() + '</p>';
     return html;
   }
 
@@ -89,6 +101,8 @@ window.Ideen = (function () {
   function zeichnen() {
     const ziel = wurzelEl && wurzelEl.querySelector('#ideenSeite');
     if (!ziel) return false;
+    // Offene Auswahlliste nicht unter den Fingern neu aufbauen
+    if (ziel.contains(document.activeElement) && document.activeElement.tagName === 'SELECT') return true;
     const fokus = document.activeElement && document.activeElement.dataset.fenster;
     ziel.innerHTML = inhalt();
     if (fokus) { const k = ziel.querySelector('[data-fenster="' + fokus + '"]'); if (k) k.focus({ preventScroll: true }); }
@@ -99,7 +113,19 @@ window.Ideen = (function () {
     wurzelEl = wurzel;
     const seite = wurzel.querySelector('#ideenSeite');
     if (!seite) return;
+    seite.addEventListener('change', (e) => {
+      if (!e.target.matches('[data-zielliste]')) return;
+      Shotlists.zielSetzen(e.target.value);
+      e.target.blur();
+      zeichnen();
+    });
     seite.addEventListener('click', (e) => {
+      const idee = e.target.closest('[data-idee]');
+      if (idee) {
+        if (Shotlists.ideeUebernehmen(window.IDEEN[Number(idee.dataset.idee)])) zeichnen();
+        else idee.textContent = 'Speichern fehlgeschlagen';
+        return;
+      }
       const f = e.target.closest('[data-fenster]');
       if (f) { wahl = f.dataset.fenster; zeichnen(); return; }
       const t = e.target.closest('[data-timeline]');

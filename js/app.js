@@ -128,6 +128,9 @@
   // Neue Wetterdaten (sie liefern auch die Zeitzone des Ortes)
   window.addEventListener('wetter', nachfuehren);
 
+  // Planungsseiten: werden nicht automatisch neu aufgebaut, damit Eingaben erhalten bleiben
+  const planung = { orte: Orte, shotlists: Shotlists, equipment: Equipment };
+
   bereiche.forEach(function (b) {
     const [id, titel, untertitel, phase, punkte] = b;
     if (module[id]) {
@@ -136,6 +139,10 @@
         html: module[id].html,
         nach: (inhalt) => { module[id].binden(inhalt, neuAmPlatz); Wetter.laden(); Horizont.laden(); }
       });
+      return;
+    }
+    if (planung[id]) {
+      Router.registrieren(id, { titel, untertitel, html: planung[id].html, nach: planung[id].binden });
       return;
     }
     Router.registrieren(id, {
