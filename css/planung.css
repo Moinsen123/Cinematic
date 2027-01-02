@@ -29,3 +29,7 @@ textarea { resize: vertical; }
 .idee .knopf { margin-top: .9rem; }
 @media (max-width: 520px) { .zeile-eintrag { flex-wrap: wrap; } .werkzeuge { margin-left: auto; } }
 [data-bearbeiten] label { flex-basis: 100%; }
+
+/* Phase 7: Einstellungen */
+.einst p { margin-bottom: .6rem; }
+.einst .knopfzeile { margin-top: .5rem; }

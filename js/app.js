@@ -25,7 +25,7 @@
     ['orte', 'Drehorte', 'Deine gespeicherten Locations', 6, ['Koordinaten, Fotos, Notizen', 'Analyse pro Ort']],
     ['shotlists', 'Shotlists', 'Planen und abhaken', 6, ['Eigene Listen', 'Zuordnung zu Drehorten']],
     ['equipment', 'Equipment', 'Deine Ausrüstung', 6, ['Kamera, Objektiv, Monitor, Stativ', 'Eigenes Zubehör ergänzen']],
-    ['einstellungen', 'Einstellungen', 'Darstellung, Daten und Backup', 7, ['Lokale Speicherung', 'Backup exportieren und importieren', 'Installation als App']]
+    ['einstellungen', 'Einstellungen', 'Installation, Daten und Backup', 7, ['Lokale Speicherung', 'Backup exportieren und importieren', 'Installation als App']]
   ];
 
   function dashboard() {
@@ -129,7 +129,7 @@
   window.addEventListener('wetter', nachfuehren);
 
   // Planungsseiten: werden nicht automatisch neu aufgebaut, damit Eingaben erhalten bleiben
-  const planung = { orte: Orte, shotlists: Shotlists, equipment: Equipment };
+  const planung = { orte: Orte, shotlists: Shotlists, equipment: Equipment, einstellungen: Einstellungen };
 
   bereiche.forEach(function (b) {
     const [id, titel, untertitel, phase, punkte] = b;

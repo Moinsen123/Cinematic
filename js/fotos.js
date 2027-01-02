@@ -44,5 +44,13 @@ window.Fotos = (function () {
     for (const f of await vonOrt(ort)) await loeschen(f.id);
   }
 
-  return { vonOrt, hinzu, loeschen, loeschenVonOrt };
+  // Für das Backup
+  const alle = () => auftrag('readonly', (s) => s.getAll());
+  // Schreibt alles in einem Vorgang: entweder vollständig oder gar nicht
+  const importieren = (fotos, ersetzen) => auftrag('readwrite', (s) => {
+    if (ersetzen) s.clear();
+    fotos.forEach((f) => s.put(f));
+  });
+
+  return { vonOrt, hinzu, loeschen, loeschenVonOrt, alle, importieren };
 })();
